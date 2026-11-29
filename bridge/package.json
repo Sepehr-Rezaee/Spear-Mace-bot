@@ -1,0 +1,18 @@
+{
+  "name": "spearmace-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mineflayer bridge between Paper 1.21.11 arenas and the Python RL environment",
+  "main": "bridge.js",
+  "scripts": {
+    "start": "node bridge.js",
+    "test": "node test_agent.js && node test_flashback.js"
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.16",
+    "adm-zip": "^0.6.1",
+    "minecraft-data": "^3.119.0",
+    "mineflayer": "^4.39.0",
+    "vec3": "^0.1.10"
+  }
+}

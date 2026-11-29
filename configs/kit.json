@@ -1,0 +1,66 @@
+{
+  "_status": "Seppy's spear-mace kit (confirmed Nov 28, 2026). Sword and axe from his screenshot are intentionally left out.",
+  "agent": {
+    "hotbar": [
+      {"slot": 0, "role": "wind_charge", "id": "minecraft:wind_charge", "count": 64},
+      {"slot": 1, "role": "shield", "id": "minecraft:shield", "enchantments": {"minecraft:unbreaking": 3}},
+      {"slot": 2, "role": "mace", "id": "minecraft:mace", "enchantments": {"minecraft:wind_burst": 1, "minecraft:density": 5}},
+      {"slot": 3, "role": "spear", "id": "minecraft:netherite_spear", "enchantments": {"minecraft:lunge": 3, "minecraft:sharpness": 5, "minecraft:unbreaking": 3}},
+      {"slot": 4, "role": "pearl", "id": "minecraft:ender_pearl", "count": 16},
+      {"slot": 5, "role": "gapple", "id": "minecraft:golden_apple", "count": 64},
+      {"slot": 6, "role": "potion_strength", "id": "minecraft:splash_potion", "potion": "minecraft:strong_strength"},
+      {"slot": 7, "role": "potion_speed", "id": "minecraft:splash_potion", "potion": "minecraft:strong_swiftness"},
+      {"slot": 8, "role": "totem", "id": "minecraft:totem_of_undying"}
+    ],
+    "inventory": [
+      {"slot": 0, "id": "minecraft:wind_charge", "count": 64},
+      {"slot": 1, "id": "minecraft:wind_charge", "count": 64},
+      {"slot": 2, "id": "minecraft:splash_potion", "potion": "minecraft:strong_strength"},
+      {"slot": 3, "id": "minecraft:splash_potion", "potion": "minecraft:strong_swiftness"},
+      {"slot": 4, "id": "minecraft:splash_potion", "potion": "minecraft:strong_strength"},
+      {"slot": 5, "id": "minecraft:splash_potion", "potion": "minecraft:strong_swiftness"},
+      {"slot": 8, "id": "minecraft:splash_potion", "potion": "minecraft:strong_strength"},
+      {"slot": 9, "id": "minecraft:ender_pearl", "count": 16},
+      {"slot": 10, "id": "minecraft:cooked_beef", "count": 64},
+      {"slot": 11, "id": "minecraft:splash_potion", "potion": "minecraft:strong_swiftness"},
+      {"slot": 12, "id": "minecraft:splash_potion", "potion": "minecraft:strong_swiftness"},
+      {"slot": 13, "id": "minecraft:splash_potion", "potion": "minecraft:strong_strength"},
+      {"slot": 14, "id": "minecraft:splash_potion", "potion": "minecraft:strong_swiftness"},
+      {"slot": 15, "id": "minecraft:splash_potion", "potion": "minecraft:strong_strength"},
+      {"slot": 16, "id": "minecraft:splash_potion", "potion": "minecraft:strong_swiftness"},
+      {"slot": 17, "id": "minecraft:splash_potion", "potion": "minecraft:strong_strength"},
+      {"slot": 18, "id": "minecraft:ender_pearl", "count": 16},
+      {"slot": 19, "id": "minecraft:splash_potion", "potion": "minecraft:strong_strength"},
+      {"slot": 20, "id": "minecraft:splash_potion", "potion": "minecraft:strong_swiftness"},
+      {"slot": 21, "id": "minecraft:splash_potion", "potion": "minecraft:strong_swiftness"},
+      {"slot": 22, "id": "minecraft:splash_potion", "potion": "minecraft:strong_strength"},
+      {"slot": 23, "id": "minecraft:splash_potion", "potion": "minecraft:strong_swiftness"},
+      {"slot": 24, "id": "minecraft:splash_potion", "potion": "minecraft:strong_strength"},
+      {"slot": 25, "id": "minecraft:splash_potion", "potion": "minecraft:strong_swiftness"},
+      {"slot": 26, "id": "minecraft:splash_potion", "potion": "minecraft:strong_strength"}
+    ],
+    "offhand": {"role": "totem", "id": "minecraft:totem_of_undying"},
+    "armor": {
+      "head": {"id": "minecraft:netherite_helmet", "enchantments": {"minecraft:protection": 4}},
+      "chest": {"id": "minecraft:netherite_chestplate", "enchantments": {"minecraft:protection": 4}},
+      "legs": {"id": "minecraft:netherite_leggings", "enchantments": {"minecraft:protection": 4}},
+      "feet": {"id": "minecraft:netherite_boots", "enchantments": {"minecraft:protection": 4, "minecraft:feather_falling": 4}}
+    },
+    "fight_start_effects": [
+      {"id": "minecraft:strength", "amplifier": 1, "seconds": 90},
+      {"id": "minecraft:speed", "amplifier": 1, "seconds": 90}
+    ]
+  },
+  "dummy": {
+    "entity": "minecraft:zombie",
+    "health": 20,
+    "totems": 2,
+    "no_ai": true,
+    "armor": {
+      "head": {"id": "minecraft:netherite_helmet", "enchantments": {"minecraft:protection": 4}},
+      "chest": {"id": "minecraft:netherite_chestplate", "enchantments": {"minecraft:protection": 4}},
+      "legs": {"id": "minecraft:netherite_leggings", "enchantments": {"minecraft:protection": 4}},
+      "feet": {"id": "minecraft:netherite_boots", "enchantments": {"minecraft:protection": 4, "minecraft:feather_falling": 4}}
+    }
+  }
+}

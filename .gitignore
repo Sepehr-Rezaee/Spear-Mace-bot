@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+server/*
+!server/README.md
+runs/*
+!runs/.gitkeep
+logs/*
+!logs/.gitkeep
+data/raw/
+*.flashback
+.pytest_cache/

@@ -1,0 +1,9 @@
+# Install PyTorch first (CUDA 12.8 wheels support RTX 50-series):
+#   pip install torch --index-url https://download.pytorch.org/whl/cu128
+numpy>=1.26
+gymnasium>=1.0
+pyyaml>=6.0
+matplotlib>=3.8
+pandas>=2.1
+pytest>=8.0
+tensorboard>=2.15
