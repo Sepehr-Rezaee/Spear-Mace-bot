@@ -1,8 +1,11 @@
-# Start the Mineflayer bridge (one bot per arena). Leave this window open.
-# Output is also written to logs\bridge.log (UTF-8) so it can be reviewed later.
-param([int]$Arenas = 1)
+# Start a Mineflayer bridge (one bot per arena). Leave this window open.
+#   powershell -ExecutionPolicy Bypass -File scripts\start_bridge.ps1 -Arenas 4
+#   powershell -ExecutionPolicy Bypass -File scripts\start_bridge.ps1 -Arenas 4 -FirstArena 4 -Port 5556
+# Output is also written to logs\bridge_<port>.log (UTF-8).
+param([int]$Arenas = 1, [int]$FirstArena = 0, [int]$Port = 5555)
 $ErrorActionPreference = "Continue"
 Set-Location (Split-Path $PSScriptRoot -Parent)
 New-Item -ItemType Directory -Force logs | Out-Null
-Set-Content -Path logs\bridge.log -Value "" -Encoding UTF8
-cmd /c "node bridge\bridge.js --arenas $Arenas 2>&1" | ForEach-Object { $_; Add-Content -Path logs\bridge.log -Value $_ -Encoding UTF8 }
+$log = "logs\bridge_$Port.log"
+Set-Content -Path $log -Value "" -Encoding UTF8
+cmd /c "node bridge\bridge.js --arenas $Arenas --first-arena $FirstArena --port $Port 2>&1" | ForEach-Object { $_; Add-Content -Path $log -Value $_ -Encoding UTF8 }

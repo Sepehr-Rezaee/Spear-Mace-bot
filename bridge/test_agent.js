@@ -90,6 +90,15 @@ test('snapshot finds the dummy and reports health and reach', () => {
   assert.strictEqual(s.self.offhand, 'totem_of_undying')
 })
 
+test('a player standing nearer than the dummy is not taken as the opponent', () => {
+  const { bot } = stubBot()
+  bot.entities[9] = { id: 9, type: 'player', username: 'Seppy', name: 'player', position: new Vec3(0.5, -60, 3.5), width: 0.6, height: 1.8, metadata: [] }
+  const sent = []
+  const ag = new ArenaAgent(bot, 0, { x: 0.5, y: -60, z: 0.5 }, { send: (m) => sent.push(m) })
+  ag.attach(); bot.emit('physicsTick')
+  assert.strictEqual(sent[0].s.opp.id, 7)
+})
+
 test('spear jab sends look, then STAB, then swing', () => {
   const { bot } = stubBot()
   const ag = new ArenaAgent(bot, 0, { x: 0.5, y: -60, z: 0.5 }, { send: () => {} })
@@ -208,6 +217,14 @@ test('totem pop and damage events are attributed to the opponent', () => {
   const ev = sent[sent.length - 1].s.ev
   assert.strictEqual(ev.oppTotemPops, 1)
   assert.deepStrictEqual(ev.oppDamageTypes, ['mace_smash'])
+})
+
+test('1.21.11 entity_velocity (lpVec3, blocks/tick) is applied unscaled, so Lunge moves the bot', () => {
+  const { bot } = stubBot()
+  const ag = new ArenaAgent(bot, 0, { x: 0.5, y: -60, z: 0.5 }, { send: () => {} })
+  ag.attach()
+  bot._client.emit('entity_velocity', { entityId: 1, velocity: { x: 0, y: 0.1, z: -1.4 } })
+  assert.ok(Math.abs(bot.entity.velocity.z + 1.4) < 1e-9, 'velocity z ' + bot.entity.velocity.z)
 })
 
 test('attributeValue applies modifier operations', () => {

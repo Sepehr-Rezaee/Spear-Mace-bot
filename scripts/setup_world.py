@@ -76,8 +76,9 @@ def main():
                     break
             if not ok:
                 print(f"  (skipped) none of {names} accepted")
+        # world spawn 64 blocks north of arena 0, so a joining player never lands inside an arena
         for c in ["time set noon", "weather clear 1000000", "difficulty normal",
-                  "kill @e[type=!minecraft:player]"]:
+                  f"setworldspawn 0 {int(args.center_y)} -64", "kill @e[type=!minecraft:player]"]:
             resp = r.command(c)
             print(f"  {c} -> {resp.strip()[:80]}")
 
@@ -91,6 +92,7 @@ def main():
             resp = r.command(f"forceload add {x0} {z0} {x0 + 64} {z0 + 64}")
             print(f"  arena {i}: forceload -> {resp.strip()[:80]}")
             player = f"{args.prefix}{i}"
+            r.command(f"whitelist add {player}")  # harmless when the whitelist is off
             online = r.command("list")
             if player not in online:
                 print(f"  arena {i}: {player} is not online yet; start the bridge first to validate item commands")

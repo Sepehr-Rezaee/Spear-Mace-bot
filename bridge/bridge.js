@@ -11,6 +11,9 @@
 //                 {"type":"idle","a":arena}
 
 const net = require('net')
+const { installPreciseClock } = require('./timing')
+// must run before Mineflayer creates its physics timer
+console.log('[bridge] clock: ' + installPreciseClock(50))
 const mineflayer = require('mineflayer')
 const { ArenaAgent } = require('./agent')
 
@@ -24,7 +27,9 @@ function parseArgs (argv) {
     prefix: 'agent',
     spacing: 256,
     centerY: -60,
-    jabMode: 'stab_swing'
+    jabMode: 'stab_swing',
+    opponents: 'zombie',
+    firstArena: 0
   }
   for (let i = 2; i < argv.length; i++) {
     const k = argv[i].replace(/^--/, '').replace(/-([a-z])/g, (_, c) => c.toUpperCase())
@@ -47,12 +52,14 @@ function send (msg) {
   client.write(JSON.stringify(msg) + '\n')
 }
 
+// Socket messages use local indices 0..arenas-1; names and positions use the global arena number
+// (firstArena + i), so several bridges/trainers can share one server on different arenas.
 function arenaCenter (i) {
-  return { x: i * args.spacing + 0.5, y: args.centerY, z: 0.5 }
+  return { x: (args.firstArena + i) * args.spacing + 0.5, y: args.centerY, z: 0.5 }
 }
 
 function makeBot (i) {
-  const username = `${args.prefix}${i}`
+  const username = `${args.prefix}${args.firstArena + i}`
   const bot = mineflayer.createBot({
     host: args.mcHost,
     port: args.mcPort,
@@ -73,7 +80,8 @@ function makeBot (i) {
       send,
       damageTypeNames,
       jabMode: args.jabMode,
-      meleeReach: 3.0
+      meleeReach: 3.0,
+      opponentKinds: String(args.opponents).split(',')
     })
     agent.attach()
     agents[i] = agent
@@ -136,14 +144,14 @@ const server = net.createServer((sock) => {
 })
 
 server.listen(args.port, '127.0.0.1', () => {
-  console.log(`[bridge] listening on 127.0.0.1:${args.port}; ${args.arenas} arena(s) -> ${args.mcHost}:${args.mcPort}`)
+  console.log(`[bridge] listening on 127.0.0.1:${args.port}; arenas ${args.firstArena}..${args.firstArena + args.arenas - 1} -> ${args.mcHost}:${args.mcPort}`)
   for (let i = 0; i < args.arenas; i++) setTimeout(() => makeBot(i), i * 1500)
 })
 
 setInterval(() => {
   const stats = agents.filter(Boolean).map((a) => a.popTickStats())
   if (!stats.length) return
-  const line = stats.map((s) => `a${s.arena}: ${s.ticks} ticks, mean ${s.meanMs && s.meanMs.toFixed(1)} ms, max ${s.maxMs} ms, late ${s.late}/${s.actions}`).join(' | ')
+  const line = stats.map((s) => `a${args.firstArena + s.arena}: ${s.ticks} ticks, mean ${s.meanMs && s.meanMs.toFixed(1)} ms, max ${s.maxMs} ms, late ${s.late}/${s.actions}`).join(' | ')
   console.log('[bridge] ' + line)
   send({ type: 'stats', stats })
 }, 10000)

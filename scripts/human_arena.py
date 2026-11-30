@@ -34,7 +34,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--player", required=True)
     p.add_argument("--fights", type=int, default=30)
-    p.add_argument("--arena", type=int, default=4, help="arena index (x = index * 256)")
+    p.add_argument("--arena", type=int, default=16, help="arena number (x = number * 256); keep it clear of training arenas")
     p.add_argument("--max-seconds", type=float, default=30.0)
     p.add_argument("--kit", default="configs/kit.json")
     p.add_argument("--rcon-password", default="spearmace")

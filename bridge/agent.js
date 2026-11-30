@@ -61,7 +61,9 @@ class ArenaAgent {
     this.bot = bot
     this.arena = arena
     this.center = new Vec3(center.x, center.y, center.z)
-    this.opts = Object.assign({ opponentRadius: 48 }, opts)
+    // opponentKinds: which entities count as the opponent. The armored dummy is a zombie; players
+    // (e.g. a human watching the arena) are ignored unless 'player' is listed.
+    this.opts = Object.assign({ opponentRadius: 48, opponentKinds: ['zombie'] }, opts)
     this.send = opts.send || (() => {})
     this.damageTypeNames = opts.damageTypeNames || []
     this.healthIdx = 9
@@ -111,6 +113,17 @@ class ArenaAgent {
 
     bot.on('physicsTick', () => this.onPhysicsTick())
 
+    // Since 1.21.9 entity_velocity carries an lpVec3 already in blocks/tick, but Mineflayer 4.39
+    // still divides it by 8000, which shrinks server pushes (Lunge, hit knockback) to nothing.
+    // This listener runs after Mineflayer's and writes the correct velocity.
+    const velType = JSON.stringify(reg.protocol.play.toClient.types.packet_entity_velocity || '')
+    if (velType.includes('lpVec3')) {
+      bot._client.on('entity_velocity', (p) => {
+        const e = bot.entity && p.entityId === bot.entity.id ? bot.entity : bot.entities[p.entityId]
+        if (e && e.velocity) e.velocity.set(p.velocity.x, p.velocity.y, p.velocity.z)
+      })
+    }
+
     bot._client.on('entity_status', (p) => {
       if (p.entityStatus === TOTEM_POP_STATUS) {
         if (bot.entity && p.entityId === bot.entity.id) this.ev.selfTotemPops++
@@ -149,8 +162,9 @@ class ArenaAgent {
     for (const id in bot.entities) {
       const e = bot.entities[id]
       if (!e || e === bot.entity) continue
-      const isZombie = e.name === 'zombie'
-      const isPlayer = e.type === 'player' && e.username !== bot.username
+      const kinds = this.opts.opponentKinds
+      const isZombie = e.name === 'zombie' && kinds.includes('zombie')
+      const isPlayer = e.type === 'player' && e.username !== bot.username && kinds.includes('player')
       if (!isZombie && !isPlayer) continue
       const d = e.position.distanceTo(this.center)
       if (d < this.opts.opponentRadius && d < bestD) { best = e; bestD = d }

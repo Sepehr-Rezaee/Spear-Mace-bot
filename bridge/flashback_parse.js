@@ -248,7 +248,7 @@ class FightTracker {
     let best = null; let bd = 48
     for (const e of this.ents.values()) {
       if (e.id === this.localId || !e.pos) continue
-      if (e.kind !== 'zombie' && e.kind !== 'player') continue
+      if (e.kind !== 'zombie') continue // the dummy; other players in the replay are spectators
       const d = Math.hypot(e.pos[0] - me.pos[0], e.pos[2] - me.pos[2])
       if (d < bd) { bd = d; best = e.id }
     }

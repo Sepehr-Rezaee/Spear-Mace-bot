@@ -36,6 +36,7 @@ class RewardConfig:
 @dataclass
 class EnvConfig:
     arenas: int = 1
+    first_arena: int = 0             # global number of this env's first arena (bridge --first-arena)
     bridge_host: str = "127.0.0.1"
     bridge_port: int = 5555
     rcon_host: str = "127.0.0.1"
@@ -107,10 +108,10 @@ class SpearMaceVecEnv(gym.vector.VectorEnv):
 
     # ------------------------------------------------------------- helpers
     def center(self, i: int) -> tuple[float, float, float]:
-        return (i * self.cfg.arena_spacing + 0.5, self.cfg.center_y, 0.5)
+        return ((self.cfg.first_arena + i) * self.cfg.arena_spacing + 0.5, self.cfg.center_y, 0.5)
 
     def player(self, i: int) -> str:
-        return f"{self.cfg.username_prefix}{i}"
+        return f"{self.cfg.username_prefix}{self.cfg.first_arena + i}"
 
     def _obs(self, i: int) -> np.ndarray:
         ar = self.arenas[i]
@@ -130,7 +131,7 @@ class SpearMaceVecEnv(gym.vector.VectorEnv):
         self.bridge.reset_local(i, slot=max(self.kit.slot_of("spear"), 0))
         dist = self.rng.uniform(*self.cfg.spawn_dist)
         ang = self.rng.uniform(*self.cfg.spawn_angle)
-        cmds, spawn = self.kit.reset_commands(i, self.player(i), self.center(i), dist, ang,
+        cmds, spawn = self.kit.reset_commands(self.cfg.first_arena + i, self.player(i), self.center(i), dist, ang,
                                               use_function=self.kit_function)
         for c in cmds:
             resp = self.rcon.command(c)

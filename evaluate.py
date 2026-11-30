@@ -63,6 +63,8 @@ def main():
     p.add_argument("--policy", required=True, help="'rule' or a checkpoint path")
     p.add_argument("--episodes", type=int, default=50)
     p.add_argument("--arenas", type=int, default=1)
+    p.add_argument("--first-arena", type=int, default=0)
+    p.add_argument("--bridge-port", type=int, default=5555)
     p.add_argument("--tag", default=None)
     p.add_argument("--stochastic", action="store_true", help="sample actions instead of argmax")
     p.add_argument("--max-ticks", type=int, default=600)
@@ -70,7 +72,8 @@ def main():
     p.add_argument("--kit", default="configs/kit.json")
     args = p.parse_args()
 
-    env = SpearMaceVecEnv(EnvConfig(arenas=args.arenas, kit_path=args.kit, max_ticks=args.max_ticks,
+    env = SpearMaceVecEnv(EnvConfig(arenas=args.arenas, first_arena=args.first_arena, bridge_port=args.bridge_port,
+                                    kit_path=args.kit, max_ticks=args.max_ticks,
                                     seed=args.seed, log_ticks=True, mask=MaskConfig(use_masks=True)))
     tag = args.tag or Path(args.policy).stem
     out = Path("runs/eval") / tag

@@ -21,7 +21,8 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--mode", choices=["masked", "flat"], default="masked")
     p.add_argument("--arenas", type=int, default=1)
-    p.add_argument("--steps", type=int, default=300_000)
+    p.add_argument("--first-arena", type=int, default=0, help="must match the bridge's --first-arena")
+    p.add_argument("--steps", type=int, default=0, help="0 = derive from --hours (20 steps/s per arena)")
     p.add_argument("--hours", type=float, default=0.0)
     p.add_argument("--num-steps", type=int, default=1024)
     p.add_argument("--lr", type=float, default=2.5e-4)
@@ -41,12 +42,13 @@ def main():
     p.add_argument("--rcon-password", default="spearmace")
     args = p.parse_args()
 
-    env_cfg = EnvConfig(arenas=args.arenas, kit_path=args.kit, max_ticks=args.max_ticks, seed=args.seed,
+    env_cfg = EnvConfig(arenas=args.arenas, first_arena=args.first_arena, kit_path=args.kit, max_ticks=args.max_ticks, seed=args.seed,
                         bridge_port=args.bridge_port, rcon_port=args.rcon_port, rcon_password=args.rcon_password,
                         mask=MaskConfig(use_masks=(args.mode == "masked")))
+    steps = args.steps or (int(args.hours * 3600 * 20 * args.arenas * 0.93) if args.hours else 300_000)
     env = SpearMaceVecEnv(env_cfg)
     run = args.run_name or f"{args.mode}_s{args.seed}"
-    cfg = PPOConfig(run_name=run, total_steps=args.steps, hours=args.hours, num_steps=args.num_steps, lr=args.lr,
+    cfg = PPOConfig(run_name=run, total_steps=steps, hours=args.hours, num_steps=args.num_steps, lr=args.lr,
                     ent_coef=args.ent_coef, gamma=args.gamma, seed=args.seed, device=args.device,
                     init_from=args.init_from, critic_warmup_updates=args.critic_warmup, bc_kl_coef=args.bc_kl,
                     bc_kl_decay_updates=args.bc_kl_decay)

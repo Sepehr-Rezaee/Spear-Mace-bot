@@ -101,8 +101,7 @@ def main():
         pr.place(dz=3.6)
         h0, food0 = pr.opp_h(), pr.s["self"]["food"]
         pos0 = pr.s["self"]["pos"]
-        pr.tick(attack=1, jabMode=mode, pitchMode=0)
-        after = pr.wait(12)
+        after = [pr.tick(attack=1, jabMode=mode, pitchMode=0)] + pr.wait(12)
         h1 = min((x["opp"].get("health") or h0) for x in after)
         hits = sum(len(x["ev"]["oppDamageTypes"]) for x in after)
         types = sorted({d for x in after for d in x["ev"]["oppDamageTypes"]})
@@ -127,8 +126,7 @@ def main():
     pr.wait(6)
     h0, food0, meter0 = pr.opp_h(), pr.s["self"]["food"], pr.s["self"]["meter"]
     pos0 = pr.s["self"]["pos"]
-    pr.tick(slot=env.kit.slot_of("spear"), attack=1, jabMode=jab_ok_mode or "stab_swing")
-    after = pr.wait(12)
+    after = [pr.tick(slot=env.kit.slot_of("spear"), attack=1, jabMode=jab_ok_mode or "stab_swing")] + pr.wait(12)
     moved = math.dist((pos0[0], pos0[2]), (after[-1]["self"]["pos"][0], after[-1]["self"]["pos"][2]))
     hits = sum(len(x["ev"]["oppDamageTypes"]) for x in after)
     record("lunge_swap", hits > 0 or moved > 1.0 or after[-1]["self"]["food"] < food0,
@@ -155,14 +153,15 @@ def main():
             pr.tick(slot=env.kit.slot_of("mace"))
         h0 = pr.opp_h()
         hit_at = None
+        first = []
         for k in range(40):
             s = pr.s
             if s["self"]["fall"] > 1.5 and s["opp"].get("reach", 9) <= max_reach and s["self"]["vel"][1] < 0:
-                pr.tick(slot=env.kit.slot_of("mace") if swap else -1, attack=1)
+                first = [pr.tick(slot=env.kit.slot_of("mace") if swap else -1, attack=1)]
                 hit_at = (round(s["self"]["fall"], 2), round(s["opp"]["reach"], 2), s["self"]["held"])
                 break
             pr.tick()
-        after = pr.wait(12)
+        after = first + pr.wait(12)
         pops = sum(x["ev"]["oppTotemPops"] for x in after)
         types = sorted({d for x in after for d in x["ev"]["oppDamageTypes"]})
         h1 = min((x["opp"].get("health") or 0) for x in after) if after else h0
@@ -184,8 +183,7 @@ def main():
     pr.tick(slot=env.kit.slot_of("mace"))
     pr.wait(25)
     h0 = pr.opp_h()
-    pr.tick(attack=1)
-    after = pr.wait(8)
+    after = [pr.tick(attack=1)] + pr.wait(8)
     h1 = min((x["opp"].get("health") or h0) for x in after)
     record("mace_ground_hit", h1 < h0 or any(x["ev"]["oppDamageTypes"] for x in after), dmg=round(h0 - h1, 2),
            damage_types=sorted({d for x in after for d in x["ev"]["oppDamageTypes"]}))
