@@ -243,3 +243,11 @@ def test_node_parser_output_feeds_python(tmp_path):
     subprocess.run(["node", str(ROOT / "bridge" / "test_flashback.js"), str(chunk)], check=True, capture_output=True)
     ticks, summary = parse_replay(chunk)
     assert summary["localId"] == 42 and len(ticks) == 3 and summary["decodeFailures"] == {}
+
+
+def test_minibatches_never_leave_a_single_sample():
+    from spearmace.ppo import minibatch_indices
+    for n in (4016, 4021, 4022, 4023, 9, 5, 3):
+        parts = minibatch_indices(n, 4, "cpu")
+        assert all(len(p) >= 2 for p in parts), (n, [len(p) for p in parts])
+        assert sum(len(p) for p in parts) == n

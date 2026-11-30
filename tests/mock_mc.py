@@ -214,6 +214,9 @@ class MockBridge:
         from spearmace.bridge_client import merge_observations
         return merge_observations([self.world.arenas[arena].step()])
 
+    def take_all(self, arenas, timeout=0):
+        return {a: self.take(a) for a in arenas}
+
     def close(self):
         pass
 

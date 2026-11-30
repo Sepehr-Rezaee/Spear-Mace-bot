@@ -1,0 +1,42 @@
+{
+  "episodes": 100,
+  "win_rate": 1.0,
+  "win_rate_95ci": [
+    0.963,
+    1.0
+  ],
+  "ttk_mean_s": 9.5655,
+  "ttk_median_s": 9.5,
+  "ttk_std_s": 0.7733593925207088,
+  "dmg_dealt_per_ep": 22.11812830924988,
+  "dmg_taken_per_ep": 0.0029952239990234373,
+  "damage_ratio": 7384.465507909014,
+  "totems_popped_per_ep": 2.0,
+  "wind_charges_per_ep": 19.33,
+  "potions_per_ep": 0.0,
+  "hunger_used_per_ep": 0.0,
+  "smash_hits_per_ep": 2.4,
+  "techniques_per_ep": {
+    "attr_swap_attack": 0.0,
+    "lunge_swap": 0.0,
+    "reach_swap": 0.0,
+    "reach_swap_smash": 0.0,
+    "lunge": 0.0,
+    "wind_slam": 5.54,
+    "smash_chain": 4.54,
+    "smash_attacks": 5.54,
+    "jabs": 0.0,
+    "wind_charges": 19.33
+  },
+  "reasons": {
+    "kill": 100
+  },
+  "policy": "runs\\bc_ppo_night\\final.pt",
+  "tag": "bc_ppo_night",
+  "deterministic": true,
+  "meta": {
+    "mode": "masked",
+    "global_step": 1749952,
+    "run": "bc_ppo_night"
+  }
+}

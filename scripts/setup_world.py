@@ -95,7 +95,9 @@ def main():
             r.command(f"whitelist add {player}")  # harmless when the whitelist is off
             online = r.command("list")
             if player not in online:
-                print(f"  arena {i}: {player} is not online yet; start the bridge first to validate item commands")
+                print(f"  arena {i}: whitelisted {player}; bot offline, so the kit dry run is skipped "
+                      f"(start the bridge and rerun to check it)")
+                continue
             r.command(f"gamemode survival {player}")
             cmds, spawn = kit.reset_commands(i, player, (cx, cy, cz), 7.0, 0.0)  # item-by-item: pinpoints bad syntax
             if has_kit:
@@ -103,8 +105,8 @@ def main():
             for c in cmds:
                 resp = r.command(c)
                 bad = looks_like_error(resp) and not c.startswith("kill")
-                if bad and "No player was found" in resp:
-                    bad = False  # bot offline; checked above
+                if bad and ("No player was found" in resp or "No entity was found" in resp):
+                    bad = False  # target went offline mid-run; not a syntax problem
                 if bad:
                     problems += 1
                     print(f"  FAIL {c}\n       -> {resp.strip()}")

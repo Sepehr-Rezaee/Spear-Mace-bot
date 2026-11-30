@@ -77,8 +77,12 @@ class _Tee:
 
 def main():
     sys.stdout = _Tee(Path(__file__).resolve().parents[1] / "logs" / "smoke_test.log")
-    report = {"time": time.strftime("%Y-%m-%d %H:%M:%S"), "tests": {}}
-    env = SpearMaceVecEnv(EnvConfig(arenas=1, max_ticks=10_000, log_ticks=False))
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--speed", type=float, default=1.0, help="game speed; must match the bridge's --speed")
+    cli = ap.parse_args()
+    report = {"time": time.strftime("%Y-%m-%d %H:%M:%S"), "tests": {}, "speed": cli.speed}
+    env = SpearMaceVecEnv(EnvConfig(arenas=1, max_ticks=10_000, log_ticks=False, speed=cli.speed))
     env.reset(seed=0)
     pr = Probe(env)
     T = report["tests"]
@@ -207,7 +211,7 @@ def main():
     # 7. timing
     ms = sorted(pr.step_ms)
     stats = env.bridge.stats[-3:]
-    record("timing", ms[len(ms) // 2] < 60, python_step_ms_median=round(ms[len(ms) // 2], 1),
+    record("timing", ms[len(ms) // 2] < 60 / cli.speed, python_step_ms_median=round(ms[len(ms) // 2], 1),
            python_step_ms_p95=round(ms[int(len(ms) * 0.95)], 1), bridge_stats=stats)
 
     env.pause()

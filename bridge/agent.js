@@ -479,7 +479,12 @@ class ArenaAgent {
     else if (macroUsed) this.setSlot(startSlot)
     if (bot.quickBarSlot !== startSlot) log.swapped = true
 
-    // 6. attack with whatever is in hand now
+    // 6. attack with whatever is in hand now. Vanilla does not attack while an item is in use (shield
+    //    raised, spear charging), so let go of right click first, the way a player would.
+    if (a.attack && bot.usingHeldItem) {
+      this.sendPlayerAction(RELEASE_USE_ACTION)
+      bot.usingHeldItem = false
+    }
     if (a.attack) {
       const held = bot.inventory.slots[36 + bot.quickBarSlot]
       const heldName = held ? held.name : null

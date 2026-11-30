@@ -93,7 +93,7 @@ class FightTracker {
   }
 
   resetEvents () {
-    this.ev = { swings: 0, wcThrows: 0, potionThrows: 0, oppDamageTypes: [], selfDamageTypes: [], oppPops: 0, oppDied: false,
+    this.ev = { swings: 0, wcThrows: 0, potionThrows: 0, pearlThrows: 0, oppDamageTypes: [], selfDamageTypes: [], oppPops: 0, oppDied: false,
       selfPops: 0, selfDied: false, mainChanges: [], offChanges: [], oppSpawned: false }
   }
 
@@ -176,6 +176,7 @@ class FightTracker {
         const near = me && me.pos && Math.hypot(p.x - me.pos[0], p.y - me.pos[1], p.z - me.pos[2]) < 3
         if (kind === 'wind_charge' && (p.objectData === this.localId || near)) this.ev.wcThrows++
         if ((kind === 'splash_potion' || kind === 'potion') && (p.objectData === this.localId || near)) this.ev.potionThrows++
+        if (kind === 'ender_pearl' && (p.objectData === this.localId || near)) this.ev.pearlThrows++
         if (kind === 'zombie') this.ev.oppSpawned = true
         break
       }

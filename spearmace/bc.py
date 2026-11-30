@@ -21,7 +21,7 @@ from .spec import OBS_DIM, ActionSpec, MaskConfig
 from .techniques import detect
 
 
-def build_dataset(replays: list[str], kit_path: str, out: Path):
+def build_dataset(replays: list[str], kit_path: str, out: Path, include_pearl_fights: bool = False):
     from .flashback import ConvertStats, fight_metrics, fight_to_samples, parse_replay, segment_fights
     spec = ActionSpec(Kit.load(kit_path))
     stats = ConvertStats()
@@ -31,13 +31,18 @@ def build_dataset(replays: list[str], kit_path: str, out: Path):
         ticks, summary = parse_replay(path)
         print(f"[bc] {path}: {summary.get('ticks')} ticks, decode failures {summary.get('decodeFailures')}")
         for fight in segment_fights(ticks):
-            o, a, m, log = fight_to_samples(fight, spec, MaskConfig(), stats=stats)
-            if len(o) == 0:
-                continue
             meta = fight_metrics(fight)
+            fstats = ConvertStats()
+            o, a, m, log = fight_to_samples(fight, spec, MaskConfig(), stats=fstats)
             meta.update(replay=Path(path).name, fight=gid, techniques=detect(log))
+            use = meta["win"] and len(o) > 0 and (include_pearl_fights or not meta["used_pearl"])
+            meta["in_bc_dataset"] = bool(use)
             fights_meta.append(meta)
-            O.append(o); A.append(a); M.append(m); G.append(np.full(len(o), gid))
+            if use:
+                stats.samples += fstats.samples
+                for k_, v_ in fstats.masked_fixes.items():
+                    stats.masked_fixes[k_] = stats.masked_fixes.get(k_, 0) + v_
+                O.append(o); A.append(a); M.append(m); G.append(np.full(len(o), gid))
             gid += 1
     if not O:
         raise SystemExit("no fights found in the replays (each fight should start with a dummy spawn)")
@@ -45,7 +50,9 @@ def build_dataset(replays: list[str], kit_path: str, out: Path):
     out.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(out / "dataset.npz", obs=data["O"], actions=data["A"], masks=data["M"], fight=data["G"])
     (out / "human_fights.json").write_text(json.dumps(fights_meta, indent=2))
-    print(f"[bc] {len(fights_meta)} fights, {stats.samples} samples; labels changed by the mask: {stats.masked_fixes}")
+    n_bc = sum(f["in_bc_dataset"] for f in fights_meta)
+    print(f"[bc] {len(fights_meta)} fights parsed, {n_bc} used for BC, {stats.samples} samples; "
+          f"labels changed by the mask: {stats.masked_fixes}")
     return data, spec, stats
 
 
@@ -120,9 +127,10 @@ def main():
     p.add_argument("--out", default="runs/bc")
     p.add_argument("--epochs", type=int, default=60)
     p.add_argument("--lr", type=float, default=1e-3)
+    p.add_argument("--include-pearl-fights", action="store_true")
     args = p.parse_args()
     files = sorted({f for pat in args.replays for f in glob.glob(pat)})
-    data, spec, _ = build_dataset(files, args.kit, Path(args.out))
+    data, spec, _ = build_dataset(files, args.kit, Path(args.out), include_pearl_fights=args.include_pearl_fights)
     train_bc(data, spec, Path(args.out), epochs=args.epochs, lr=args.lr)
 
 

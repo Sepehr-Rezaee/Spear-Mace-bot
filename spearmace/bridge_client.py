@@ -52,6 +52,7 @@ class BridgeClient:
         self._pending: dict[int, list[dict]] = defaultdict(list)
         self._latest_tick: dict[int, int] = {}
         self.spawned: set[int] = set()
+        self.bridge_speed: float | None = None
         self.stats: list = []
         self._closed = False
         self._connect(connect_timeout)
@@ -100,12 +101,15 @@ class BridgeClient:
         with self._cv:
             if kind == "obs":
                 a = msg["a"]
+                msg["_rx"] = time.monotonic()
                 self._pending[a].append(msg)
                 if len(self._pending[a]) > 400:  # nobody is consuming; keep memory bounded
                     self._pending[a] = self._pending[a][-200:]
                 self._latest_tick[a] = msg["t"]
                 self.spawned.add(a)
             elif kind == "status":
+                if "speed" in msg:
+                    self.bridge_speed = float(msg["speed"])
                 if msg.get("event") == "spawn":
                     self.spawned.add(msg["a"])
                 elif msg.get("event") == "end":
@@ -146,6 +150,44 @@ class BridgeClient:
             obs = self._pending[arena]
             self._pending[arena] = []
         return merge_observations(obs)
+
+    def take_all(self, arenas, timeout: float = 2.0) -> dict[int, dict]:
+        """Block until every arena has a new observation, then drain all of them at the same instant.
+
+        Taking arenas one by one can leave an early arena one tick behind for good: if a later
+        arena's observation is delayed past the next tick, the early arena's fresh tick arrives
+        while we wait and is only read next step, so every action for it lands a tick late.
+        Draining everything after the last arrival keeps all arenas on their newest tick."""
+        arenas = list(arenas)
+        deadline = time.time() + timeout
+        # Bots tick in a burst a few ms wide once per period. If the arena we waited on ticks first in
+        # its burst, the others still hold last period's observation; anything that arrived well before
+        # the newest one is from the previous tick, so wait (briefly) for its fresh one too.
+        period = 0.05 / (self.bridge_speed or 1.0)
+        stale_gap, settle_cap = 0.4 * period, 0.6 * period
+        with self._cv:
+            while True:
+                missing = [a for a in arenas if not self._pending[a]]
+                if not missing:
+                    break
+                if self._closed:
+                    raise ConnectionError("bridge connection closed")
+                left = deadline - time.time()
+                if left <= 0:
+                    raise TimeoutError(f"no observation from arena(s) {missing} for {timeout:.1f} s")
+                self._cv.wait(left)
+            settle_until = time.monotonic() + settle_cap
+            while True:
+                newest = max(self._pending[a][-1]["_rx"] for a in arenas)
+                stale = [a for a in arenas if self._pending[a][-1]["_rx"] < newest - stale_gap]
+                left = settle_until - time.monotonic()
+                if not stale or left <= 0 or self._closed:
+                    break
+                self._cv.wait(left)
+            got = {a: self._pending[a] for a in arenas}
+            for a in arenas:
+                self._pending[a] = []
+        return {a: merge_observations(obs) for a, obs in got.items()}
 
     def wait_spawned(self, arenas: int, timeout: float = 120.0) -> None:
         deadline = time.time() + timeout

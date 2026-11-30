@@ -1,0 +1,42 @@
+{
+  "episodes": 100,
+  "win_rate": 1.0,
+  "win_rate_95ci": [
+    0.963,
+    1.0
+  ],
+  "ttk_mean_s": 9.4695,
+  "ttk_median_s": 9.5,
+  "ttk_std_s": 1.0015711407583585,
+  "dmg_dealt_per_ep": 23.43229751586914,
+  "dmg_taken_per_ep": 0.003744029998779297,
+  "damage_ratio": 6258.576326447439,
+  "totems_popped_per_ep": 2.0,
+  "wind_charges_per_ep": 188.33,
+  "potions_per_ep": 2.18,
+  "hunger_used_per_ep": 0.0,
+  "smash_hits_per_ep": 1.09,
+  "techniques_per_ep": {
+    "attr_swap_attack": 16.43,
+    "lunge_swap": 0.15,
+    "reach_swap": 0.46,
+    "reach_swap_smash": 0.46,
+    "lunge": 1.77,
+    "wind_slam": 5.2,
+    "smash_chain": 4.2,
+    "smash_attacks": 5.2,
+    "jabs": 5.7,
+    "wind_charges": 188.33
+  },
+  "reasons": {
+    "kill": 100
+  },
+  "policy": "runs\\flat_night\\final.pt",
+  "tag": "flat_night",
+  "deterministic": true,
+  "meta": {
+    "mode": "flat",
+    "global_step": 1743862,
+    "run": "flat_night"
+  }
+}

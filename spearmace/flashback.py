@@ -13,6 +13,12 @@ Mapping choices (documented in the report):
   * Aim bins come from yaw/pitch relative to the bearing to the dummy, like the env.
   * Labels that the env's mask forbids (e.g. a jab when our estimated meter is not full)
     are replaced by the head's no-op and counted, which measures how well masks match play.
+  * Flashback does not record the local player's inventory, cooldown or effect packets. Every
+    recorded fight starts from the arena script's /kitfight, so the hotbar comes from the kit, the
+    wind-charge cooldown is counted from observed throws (10 ticks), and Strength/Speed count down
+    from the fight start.
+  * Fights with ender-pearl throws (pearl catching) are excluded from BC by default: the agent has
+    no pearl action, so those states and actions are not reproducible in its action space.
 """
 from __future__ import annotations
 
@@ -107,10 +113,26 @@ def fight_to_samples(fight: dict, spec: ActionSpec, mask_cfg: MaskConfig, ground
     prev_action = None
     stats = stats or ConvertStats()
 
+    kit_hotbar = [None] * 9
+    kit_counts: dict = {}
+    for e in kit.hotbar:
+        name = e["id"].replace("minecraft:", "")
+        kit_hotbar[e["slot"]] = name
+    for e in kit.hotbar + kit.raw["agent"].get("inventory", []):
+        name = e["id"].replace("minecraft:", "")
+        kit_counts[name] = kit_counts.get(name, 0) + int(e.get("count", 1))
+    effects0 = {x["id"].replace("minecraft:", ""): int(x["seconds"]) * 20 for x in kit.raw["agent"].get("fight_start_effects", [])}
+    last_wc = -100
+    wc_used = 0
+
     states = []
     for k, rec in enumerate(recs):
         me, opp = rec["self"], rec["opp"]
         held_name = me.get("held")
+        hotbar = me.get("hotbar") if any(me.get("hotbar") or []) else kit_hotbar
+        counts = me.get("counts") or dict(kit_counts, wind_charge=max(0, kit_counts.get("wind_charge", 0) - wc_used))
+        cooldowns = me.get("cooldowns") or {"wind_charge": max(0, 10 - (k - last_wc))}
+        effects = {name: {"amp": 1, "left": max(0, left - k)} for name, left in effects0.items()}
         if k > 0:
             dy = me["pos"][1] - recs[k - 1]["self"]["pos"][1]
             if me.get("onGround"):
@@ -125,10 +147,10 @@ def fight_to_samples(fight: dict, spec: ActionSpec, mask_cfg: MaskConfig, ground
         s = {"t": rec["tick"], "self": {
             "pos": me["pos"], "vel": me["vel"], "onGround": me["onGround"], "yaw": yaw, "pitch": pitch,
             "health": me.get("health"), "food": me.get("food"), "saturation": me.get("saturation"),
-            "absorption": me.get("absorption", 0.0), "held": held_name, "hotbar": me.get("hotbar") or [None] * 9,
-            "offhand": me.get("offhand"), "counts": me.get("counts", {}), "using": me.get("using", False),
+            "absorption": me.get("absorption", 0.0), "held": held_name, "hotbar": hotbar,
+            "offhand": me.get("offhand"), "counts": counts, "using": me.get("using", False),
             "useTicks": use_ticks, "meter": meter, "atkSpeed": atk_speed, "ticksSinceAttack": since_reset,
-            "fall": fall, "height": max(0.0, me["pos"][1] - ground_y), "cooldowns": me.get("cooldowns", {}), "effects": {}},
+            "fall": fall, "height": max(0.0, me["pos"][1] - ground_y), "cooldowns": cooldowns, "effects": effects},
             "opp": {"present": False}}
         if opp.get("present") and opp.get("pos"):
             s["opp"] = {"present": True, "kind": opp.get("kind"), "pos": opp["pos"], "vel": [0, 0, 0],
@@ -138,7 +160,10 @@ def fight_to_samples(fight: dict, spec: ActionSpec, mask_cfg: MaskConfig, ground
 
         # meter bookkeeping for the next tick, from what happened during this tick
         ev = rec["ev"]
-        throws = ev.get("wcThrows", 0) + ev.get("potionThrows", 0)
+        if ev.get("wcThrows", 0):
+            last_wc = k
+            wc_used += ev["wcThrows"]
+        throws = ev.get("wcThrows", 0) + ev.get("potionThrows", 0) + ev.get("pearlThrows", 0)
         attacked = ev.get("swings", 0) > 0 and throws == 0
         swapped = bool(ev.get("mainChanges"))
         since_reset = 0 if (attacked or swapped) else since_reset + 1
@@ -158,7 +183,7 @@ def fight_to_samples(fight: dict, spec: ActionSpec, mask_cfg: MaskConfig, ground
         role_after = kit.role_of_item(states[k]["self"]["held"])
         if role_after != role_before and role_after in spec.slot_options:
             a[h["slot"]] = spec.slot_options.index(role_after)
-        if ev.get("swings", 0) > 0 and throws == 0 and pots == 0:
+        if ev.get("swings", 0) > 0 and throws == 0 and pots == 0 and ev.get("pearlThrows", 0) == 0:
             a[h["attack"]] = 1
         a[h["use"]] = 1 if me.get("using") else 0
         v = me["vel"]
@@ -231,6 +256,8 @@ def fight_metrics(fight: dict) -> dict:
     win = fight["result"] == "kill"
     return {
         "win": win,
+        "used_pearl": sum(e.get("pearlThrows", 0) for e in evs) > 0,
+        "pearls": sum(e.get("pearlThrows", 0) for e in evs),
         "ticks": len(recs),
         "ttk_s": len(recs) / 20.0 if win else None,
         "pops": sum(e.get("oppPops", 0) for e in evs),

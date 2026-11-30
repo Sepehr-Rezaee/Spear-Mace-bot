@@ -11,6 +11,12 @@ Examples
 from __future__ import annotations
 
 import argparse
+import os
+
+# One CPU thread per process: the network is tiny, and several trainers sharing the PC each grabbing
+# every core makes per-tick inference miss its 25-50 ms deadline.
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
 
 from spearmace.env import EnvConfig, SpearMaceVecEnv
 from spearmace.ppo import PPOConfig, train
@@ -21,6 +27,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--mode", choices=["masked", "flat"], default="masked")
     p.add_argument("--arenas", type=int, default=1)
+    p.add_argument("--speed", type=float, default=1.0, help="game speed; must match the bridge's --speed")
     p.add_argument("--first-arena", type=int, default=0, help="must match the bridge's --first-arena")
     p.add_argument("--steps", type=int, default=0, help="0 = derive from --hours (20 steps/s per arena)")
     p.add_argument("--hours", type=float, default=0.0)
@@ -40,12 +47,15 @@ def main():
     p.add_argument("--bridge-port", type=int, default=5555)
     p.add_argument("--rcon-port", type=int, default=25575)
     p.add_argument("--rcon-password", default="spearmace")
+    p.add_argument("--threads", type=int, default=1, help="torch CPU threads for this process")
     args = p.parse_args()
+    import torch
+    torch.set_num_threads(args.threads)
 
-    env_cfg = EnvConfig(arenas=args.arenas, first_arena=args.first_arena, kit_path=args.kit, max_ticks=args.max_ticks, seed=args.seed,
+    env_cfg = EnvConfig(arenas=args.arenas, first_arena=args.first_arena, speed=args.speed, kit_path=args.kit, max_ticks=args.max_ticks, seed=args.seed,
                         bridge_port=args.bridge_port, rcon_port=args.rcon_port, rcon_password=args.rcon_password,
                         mask=MaskConfig(use_masks=(args.mode == "masked")))
-    steps = args.steps or (int(args.hours * 3600 * 20 * args.arenas * 0.93) if args.hours else 300_000)
+    steps = args.steps or (int(args.hours * 3600 * 20 * args.speed * args.arenas * 0.93) if args.hours else 300_000)
     env = SpearMaceVecEnv(env_cfg)
     run = args.run_name or f"{args.mode}_s{args.seed}"
     cfg = PPOConfig(run_name=run, total_steps=steps, hours=args.hours, num_steps=args.num_steps, lr=args.lr,

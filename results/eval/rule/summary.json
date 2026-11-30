@@ -1,0 +1,38 @@
+{
+  "episodes": 60,
+  "win_rate": 1.0,
+  "win_rate_95ci": [
+    0.94,
+    1.0
+  ],
+  "ttk_mean_s": 5.4766666666666675,
+  "ttk_median_s": 5.5,
+  "ttk_std_s": 0.7155106956262468,
+  "dmg_dealt_per_ep": 22.0,
+  "dmg_taken_per_ep": 0.0,
+  "damage_ratio": null,
+  "totems_popped_per_ep": 2.0,
+  "wind_charges_per_ep": 1.0,
+  "potions_per_ep": 0.0,
+  "hunger_used_per_ep": 0.0,
+  "smash_hits_per_ep": 3.5,
+  "techniques_per_ep": {
+    "attr_swap_attack": 3.65,
+    "lunge_swap": 0.15,
+    "reach_swap": 3.5,
+    "reach_swap_smash": 3.5,
+    "lunge": 0.05,
+    "wind_slam": 2.05,
+    "smash_chain": 2.5,
+    "smash_attacks": 3.5,
+    "jabs": 0.21666666666666667,
+    "wind_charges": 1.0
+  },
+  "reasons": {
+    "kill": 60
+  },
+  "policy": "rule",
+  "tag": "rule",
+  "deterministic": true,
+  "meta": {}
+}

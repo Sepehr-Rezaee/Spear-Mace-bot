@@ -1,0 +1,42 @@
+{
+  "episodes": 100,
+  "win_rate": 1.0,
+  "win_rate_95ci": [
+    0.963,
+    1.0
+  ],
+  "ttk_mean_s": 9.982499999999998,
+  "ttk_median_s": 10.125,
+  "ttk_std_s": 0.7372711509343085,
+  "dmg_dealt_per_ep": 22.0,
+  "dmg_taken_per_ep": 0.002246417999267578,
+  "damage_ratio": 9793.368824133744,
+  "totems_popped_per_ep": 2.0,
+  "wind_charges_per_ep": 20.39,
+  "potions_per_ep": 0.0,
+  "hunger_used_per_ep": 0.0,
+  "smash_hits_per_ep": 1.07,
+  "techniques_per_ep": {
+    "attr_swap_attack": 0.0,
+    "lunge_swap": 0.0,
+    "reach_swap": 0.0,
+    "reach_swap_smash": 0.0,
+    "lunge": 0.0,
+    "wind_slam": 5.48,
+    "smash_chain": 4.48,
+    "smash_attacks": 5.48,
+    "jabs": 0.0,
+    "wind_charges": 20.39
+  },
+  "reasons": {
+    "kill": 100
+  },
+  "policy": "runs\\masked_night\\final.pt",
+  "tag": "masked_night",
+  "deterministic": true,
+  "meta": {
+    "mode": "masked",
+    "global_step": 1734042,
+    "run": "masked_night"
+  }
+}

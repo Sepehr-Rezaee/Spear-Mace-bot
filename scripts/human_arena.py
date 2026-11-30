@@ -53,6 +53,7 @@ def main():
         w.writerow(["time", "fight", "win", "ttk_ticks", "ttk_s", "spawn_dist"])
 
     with Rcon(password=args.rcon_password) as r:
+        print("server tick rate -> 20/s (normal speed for human play):", r.command("tick rate 20").strip()[:60])
         r.command(f"forceload add {int(cx) - 32} {int(cz) - 32} {int(cx) + 32} {int(cz) + 32}")
         r.command(f"gamemode survival {args.player}")
         use_fn = "spearmace" in r.command("datapack list enabled")

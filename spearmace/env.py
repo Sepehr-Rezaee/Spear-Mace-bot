@@ -51,6 +51,7 @@ class EnvConfig:
     spawn_dist: tuple[float, float] = (5.0, 9.0)
     spawn_angle: tuple[float, float] = (-180.0, 180.0)
     use_kit_function: bool = True    # reset via the spearmace datapack (one command) when it is loaded
+    speed: float = 1.0               # game speed: server runs /tick rate 20*speed; bridge must use --speed
     reset_min_ticks: int = 8
     reset_timeout_ticks: int = 120
     log_ticks: bool = False
@@ -105,6 +106,17 @@ class SpearMaceVecEnv(gym.vector.VectorEnv):
             except Exception:
                 self.kit_function = False
         self.bridge.wait_spawned(self.num_envs)
+        self._sync_speed()
+
+    def _sync_speed(self) -> None:
+        bs = getattr(self.bridge, "bridge_speed", None)
+        if bs is not None and abs(bs - self.cfg.speed) > 1e-6:
+            raise RuntimeError(f"bridge runs at game speed x{bs} but this run asked for x{self.cfg.speed}; "
+                               f"restart the bridge with --speed {self.cfg.speed} (or pass --speed {bs})")
+        if hasattr(self.rcon, "command"):
+            resp = self.rcon.command(f"tick rate {20 * self.cfg.speed:g}")
+            if self.cfg.speed != 1.0 or "rate" in resp.lower():
+                print(f"[env] server tick rate {20 * self.cfg.speed:g}/s: {resp.strip()[:80]}")
 
     # ------------------------------------------------------------- helpers
     def center(self, i: int) -> tuple[float, float, float]:
@@ -191,12 +203,11 @@ class SpearMaceVecEnv(gym.vector.VectorEnv):
             self.start_reset(i)
         deadline = time.time() + 30
         while any(a.phase != "active" for a in self.arenas):
+            got = self.bridge.take_all(range(self.num_envs))
             for i, ar in enumerate(self.arenas):
-                if ar.phase == "active":
-                    ar.s = self.bridge.take(i)  # keep draining
-                    continue
-                ar.s = self.bridge.take(i)
-                self._advance_reset(i)
+                ar.s = got[i]  # active arenas keep draining too
+                if ar.phase != "active":
+                    self._advance_reset(i)
             if time.time() > deadline:
                 raise TimeoutError("arenas did not become ready; check the server log and smoke test")
         obs = np.stack([self._obs(i) for i in range(self.num_envs)])
@@ -224,8 +235,9 @@ class SpearMaceVecEnv(gym.vector.VectorEnv):
                 self.bridge.act(i, dec, ar.s["t"])
                 ar.prev_action = dec
 
+        got = self.bridge.take_all(range(n))  # all arenas on their newest tick, see BridgeClient.take_all
         for i, ar in enumerate(self.arenas):
-            s = self.bridge.take(i)
+            s = got[i]
             ar.s = s
             if not was_active[i]:
                 self._advance_reset(i)

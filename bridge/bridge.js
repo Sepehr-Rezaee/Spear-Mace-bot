@@ -12,9 +12,6 @@
 
 const net = require('net')
 const { installPreciseClock } = require('./timing')
-// must run before Mineflayer creates its physics timer
-console.log('[bridge] clock: ' + installPreciseClock(50))
-const mineflayer = require('mineflayer')
 const { ArenaAgent } = require('./agent')
 
 function parseArgs (argv) {
@@ -29,7 +26,8 @@ function parseArgs (argv) {
     centerY: -60,
     jabMode: 'stab_swing',
     opponents: 'zombie',
-    firstArena: 0
+    firstArena: 0,
+    speed: 1
   }
   for (let i = 2; i < argv.length; i++) {
     const k = argv[i].replace(/^--/, '').replace(/-([a-z])/g, (_, c) => c.toUpperCase())
@@ -42,6 +40,9 @@ function parseArgs (argv) {
 }
 
 const args = parseArgs(process.argv)
+// must run before Mineflayer creates its physics timer
+console.log('[bridge] clock: ' + installPreciseClock(50, args.speed))
+const mineflayer = require('mineflayer')
 let client = null // the Python socket
 let rxBuf = ''
 const agents = []
@@ -86,7 +87,7 @@ function makeBot (i) {
     agent.attach()
     agents[i] = agent
     console.log(`[bridge] ${username} spawned for arena ${i}`)
-    send({ type: 'status', a: i, event: 'spawn' })
+    send({ type: 'status', a: i, event: 'spawn', speed: args.speed })
   })
   bot.on('kicked', (reason) => console.log(`[bridge] ${username} kicked: ${JSON.stringify(reason)}`))
   bot.on('error', (err) => console.log(`[bridge] ${username} error: ${err && err.message}`))
@@ -125,7 +126,7 @@ const server = net.createServer((sock) => {
   client = sock
   sock.setNoDelay(true)
   console.log('[bridge] python connected')
-  for (let i = 0; i < args.arenas; i++) if (agents[i]) send({ type: 'status', a: i, event: 'spawn' })
+  for (let i = 0; i < args.arenas; i++) if (agents[i]) send({ type: 'status', a: i, event: 'spawn', speed: args.speed })
   sock.on('data', (chunk) => {
     rxBuf += chunk.toString()
     let nl

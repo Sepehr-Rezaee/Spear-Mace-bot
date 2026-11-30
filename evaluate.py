@@ -7,6 +7,12 @@ Outputs runs/eval/<tag>/episodes.jsonl (with tick logs) and summary.json.
 from __future__ import annotations
 
 import argparse
+import os
+
+# One CPU thread per process: the network is tiny, and several trainers sharing the PC each grabbing
+# every core makes per-tick inference miss its 25-50 ms deadline.
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
 import json
 import math
 from pathlib import Path
@@ -63,6 +69,7 @@ def main():
     p.add_argument("--policy", required=True, help="'rule' or a checkpoint path")
     p.add_argument("--episodes", type=int, default=50)
     p.add_argument("--arenas", type=int, default=1)
+    p.add_argument("--speed", type=float, default=1.0, help="game speed; must match the bridge's --speed")
     p.add_argument("--first-arena", type=int, default=0)
     p.add_argument("--bridge-port", type=int, default=5555)
     p.add_argument("--tag", default=None)
@@ -71,8 +78,10 @@ def main():
     p.add_argument("--seed", type=int, default=12345)
     p.add_argument("--kit", default="configs/kit.json")
     args = p.parse_args()
+    torch.set_num_threads(1)
 
     env = SpearMaceVecEnv(EnvConfig(arenas=args.arenas, first_arena=args.first_arena, bridge_port=args.bridge_port,
+                                    speed=args.speed,
                                     kit_path=args.kit, max_ticks=args.max_ticks,
                                     seed=args.seed, log_ticks=True, mask=MaskConfig(use_masks=True)))
     tag = args.tag or Path(args.policy).stem

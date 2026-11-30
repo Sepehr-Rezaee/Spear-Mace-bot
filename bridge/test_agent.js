@@ -227,6 +227,16 @@ test('1.21.11 entity_velocity (lpVec3, blocks/tick) is applied unscaled, so Lung
   assert.ok(Math.abs(bot.entity.velocity.z + 1.4) < 1e-9, 'velocity z ' + bot.entity.velocity.z)
 })
 
+test('attacking while right click is held releases it first, then re-holds if asked', () => {
+  const { bot } = stubBot()
+  const ag = new ArenaAgent(bot, 0, { x: 0.5, y: -60, z: 0.5 }, { send: () => {} })
+  ag.attach(); bot.emit('physicsTick')
+  bot.usingHeldItem = true
+  bot.packets = []
+  ag.applyAction(Object.assign({}, base, { attack: 1, use: 1 }))
+  assert.deepStrictEqual(names(bot), ['look', 'block_dig:5', 'block_dig:' + STAB_ACTION, 'arm_animation', 'use_item'])
+})
+
 test('attributeValue applies modifier operations', () => {
   const v = attributeValue({ value: 4, modifiers: [{ amount: -3.4, operation: 0 }] }, 1)
   assert.ok(Math.abs(v - 0.6) < 1e-9)

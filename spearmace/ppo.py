@@ -59,6 +59,14 @@ EP_FIELDS = ["update", "global_step", "wall_s", "arena", "win", "reason", "ticks
              "attr_swap_attacks", "lunge_swaps", "reach_swaps", "slot_changes", "misses", "food_start", "food_end", "late_ticks"]
 
 
+def minibatch_indices(n: int, k: int, device) -> list:
+    """Split a shuffled range(n) into k near-equal minibatches. The sample count varies between updates
+    (reset ticks are dropped), so plain fixed-size slicing could leave a final minibatch of one sample,
+    whose advantage std is undefined (NaN) and poisons the weights."""
+    perm = torch.randperm(n, device=device)
+    return [idx for idx in torch.tensor_split(perm, max(1, min(k, n // 2))) if len(idx) >= 2]
+
+
 def _t(x, device, dtype=torch.float32):
     return torch.as_tensor(np.asarray(x), dtype=dtype, device=device)
 
@@ -142,6 +150,7 @@ def train(env, cfg: PPOConfig, mode: str = "masked", log_fn=print):
 
     global_step, update = 0, 0
     start = time.time()
+    stats_seen = len(getattr(getattr(env, "bridge", None), "stats", []) or [])
     num_updates = max(1, cfg.total_steps // (T * n))
     recent: list[dict] = []
     while update < num_updates:
@@ -211,15 +220,13 @@ def train(env, cfg: PPOConfig, mode: str = "masked", log_fn=print):
         b_ret = ret.reshape(-1)[valid]
         b_val = val_b.reshape(-1)[valid]
         N = b_obs.shape[0]
-        mb = max(1, N // cfg.num_minibatches)
         policy_frozen = update <= cfg.critic_warmup_updates
         kl_coef = cfg.bc_kl_coef * max(0.0, 1.0 - (update - 1) / max(1, cfg.bc_kl_decay_updates)) if ref_agent else 0.0
 
         clipfracs, approx_kl, pg_l, v_l, ent_l, bc_l = [], 0.0, 0.0, 0.0, 0.0, 0.0
+        skipped = 0
         for epoch in range(cfg.update_epochs):
-            perm = torch.randperm(N, device=device)
-            for s0 in range(0, N, mb):
-                idx = perm[s0:s0 + mb]
+            for idx in minibatch_indices(N, cfg.num_minibatches, device):
                 _, newlogp, ent, newv = agent.get_action_and_value(b_obs[idx], b_mask[idx], b_act[idx])
                 logratio = newlogp - b_logp[idx]
                 ratio = logratio.exp()
@@ -239,6 +246,9 @@ def train(env, cfg: PPOConfig, mode: str = "masked", log_fn=print):
                         bc_term = masked_policy_kl(ref_agent, agent, b_obs[idx], b_mask[idx], b_act[idx])
                         loss = loss + kl_coef * bc_term
                         bc_l = bc_term.item()
+                if not torch.isfinite(loss):
+                    skipped += 1  # never let a bad minibatch write NaNs into the weights
+                    continue
                 opt.zero_grad()
                 loss.backward()
                 nn.utils.clip_grad_norm_(agent.parameters(), cfg.max_grad_norm)
@@ -265,7 +275,10 @@ def train(env, cfg: PPOConfig, mode: str = "masked", log_fn=print):
             "clipfrac": float(np.mean(clipfracs)) if clipfracs else 0.0, "bc_kl": bc_l, "kl_coef": kl_coef,
             "lr": opt.param_groups[0]["lr"], "policy_frozen": policy_frozen,
             "illegal_action_frac": invalid_actions / max(1, total_actions),
+            "skipped_minibatches": skipped,
+            "bridge_late_frac": _bridge_late_frac(env, stats_seen),
         }
+        stats_seen = len(getattr(getattr(env, "bridge", None), "stats", []) or [])
         if upd_writer is None:
             upd_writer = csv.DictWriter(upd_file, fieldnames=list(row.keys()))
             upd_writer.writeheader()
@@ -288,6 +301,17 @@ def train(env, cfg: PPOConfig, mode: str = "masked", log_fn=print):
     upd_file.close()
     save_checkpoint(out / "final.pt", agent, {"mode": mode, "global_step": global_step, "run": cfg.run_name})
     return agent
+
+
+def _bridge_late_frac(env, seen: int) -> float:
+    """Share of actions that reached the bot after its next tick (from the bridge's 10 s reports)."""
+    stats = getattr(getattr(env, "bridge", None), "stats", None) or []
+    late = acts = 0
+    for batch in stats[seen:] if seen <= len(stats) else stats:
+        for s in batch:
+            late += s.get("late", 0)
+            acts += s.get("actions", 0)
+    return late / acts if acts else float("nan")
 
 
 def _jsonable(x):

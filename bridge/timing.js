@@ -14,6 +14,7 @@
 const { performance } = require('perf_hooks')
 
 let marginMs = 17 // safe for a 15.6 ms timer; lowered to 3 ms once 1 ms resolution is granted
+let SPEED = 1     // game-speed multiplier: >1 runs the physics clock faster (server must use /tick rate 20*SPEED)
 // All precise intervals share one time grid, so every bot in this process ticks at the same instant
 // and Python can answer all arenas before any of them ticks again.
 const EPOCH = performance.now()
@@ -52,19 +53,29 @@ function preciseInterval (fn, ms) {
   function loop () {
     if (handle.stopped) return
     const now = performance.now()
-    const left = next - now
-    if (left > marginMs) { setTimeout(loop, left - marginMs); return }
+    const left = next - now          // in (possibly sped-up) clock ms
+    const leftReal = left / SPEED    // in wall-clock ms
+    if (leftReal > marginMs) { setTimeout(loop, leftReal - marginMs); return }
     if (left > 0) { setImmediate(loop); return }
     next += ms
     if (now - next > 4 * ms) next = nextGridPoint(now, ms) // fell far behind (e.g. a GC pause): resync on the grid
     try { fn() } finally { loop() }
   }
-  setTimeout(loop, Math.max(0, next - performance.now() - marginMs))
+  setTimeout(loop, Math.max(0, (next - performance.now()) / SPEED - marginMs))
   return handle
 }
 
-function installPreciseClock (periodMs = 50) {
+function installPreciseClock (periodMs = 50, speed = 1) {
   const status = raiseWindowsTimerResolution()
+  SPEED = speed > 0 ? speed : 1
+  if (SPEED !== 1) {
+    // Mineflayer's physics accumulates performance.now() deltas, so a faster clock means faster ticks.
+    const realNow = performance.now.bind(performance)
+    const t0 = realNow()
+    const fast = () => t0 + (realNow() - t0) * SPEED
+    performance.now = fast
+    if (globalThis.performance && globalThis.performance !== performance) globalThis.performance.now = fast
+  }
   const realSetInterval = global.setInterval
   const realClearInterval = global.clearInterval
   global.setInterval = function (fn, ms, ...args) {
@@ -75,7 +86,7 @@ function installPreciseClock (periodMs = 50) {
     if (h && h.__precise) { h.stopped = true; return }
     return realClearInterval(h)
   }
-  return `${status}; precise ${periodMs} ms clock installed (margin ${marginMs} ms)`
+  return `${status}; precise ${periodMs} ms clock installed (margin ${marginMs} ms, game speed x${SPEED})`
 }
 
 module.exports = { installPreciseClock, preciseInterval }
