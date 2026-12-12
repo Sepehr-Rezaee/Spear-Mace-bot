@@ -12,6 +12,24 @@ Kit (`configs/kit.json`): netherite Protection IV armor (Feather Falling IV boot
 totem in the offhand and in slot 9. In game: `/kit` replaces your inventory with it, `/kitfight`
 also applies the fight-start effects (operator only; `op <name>` in the server console).
 
+## Final submission (CS 175)
+
+Gradescope gets `FinalReport.pdf`; this repository stands in for `project.zip`. Each item the template asks for:
+
+| Item | Where | One-line description |
+|---|---|---|
+| Report | `FinalReport.pdf` | Final report (7 pages + references + appendix) |
+| Notebook | `project.ipynb` | Runs in about 2 s on a CPU from the repo root: results table, training curves, kill-time tests vs. my fights, a real action mask, trained policies on my recorded states |
+| Notebook HTML | `project.html` | The notebook with all cell outputs |
+| Data | `notebook_data/human_fights_bc.npz` | 4,039 ticks (state, action, mask) from my 19 BC fights (185 KB) |
+| Data | `notebook_data/eval_kill_times.json` | Per-fight kill times from the greedy test fights (rule bot and the three learners) |
+| Data | `results/` | Training logs, final policies (`final.pt`), evaluation summaries, my parsed fights (see `results/README.md`) |
+| Code (src) | `spearmace/`, `bridge/`, `scripts/`, `tests/`, `train.py`, `evaluate.py` | All code written for the project (file-by-file list below) |
+| Individual contribution | `IndividualContribution.pdf` | Solo project statement |
+
+Run the notebook: `pip install -r requirements.txt torch jupyter`, then `jupyter notebook project.ipynb` from the repo root.
+`scripts/make_notebook.py` regenerates the notebook source (run it from the repo root).
+
 ## Run it (Windows)
 
 ```powershell
